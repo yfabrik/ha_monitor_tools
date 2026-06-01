@@ -1,0 +1,63 @@
+#include <tunables/global>
+
+profile ap-traffic-monitor flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Capabilities
+  file,
+  signal (send) set=(kill,term,int,hup,cont),
+
+  # S6-Overlay
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /run/{,**} rwk,
+  /dev/tty rw,
+
+  # Bashio
+  /usr/lib/bashio/** ix,
+  /tmp/** rwk,
+
+  # Add-on persistent data
+  /data/** rw,
+
+  /usr/bin/python3 cx -> bridge,
+
+  profile bridge flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    signal (receive) peer=ap-traffic-monitor,
+
+    capability net_bind_service,
+    capability net_admin,
+    capability net_raw,
+    capability dac_read_search,
+    capability dac_override,
+    capability setgid,
+    capability setuid,
+
+    network inet stream,
+    network inet6 stream,
+
+    /data/** rw,
+    /tmp/** rw,
+    /usr/bin/python3 mr,
+    /usr/sbin/conntrack mr,
+    /bridge/** r,
+    /usr/lib/python3*/** mr,
+    /usr/lib/** mr,
+    /lib/** mr,
+
+    /var/lib/misc/dnsmasq.leases r,
+    /run/** r,
+    /proc/net/** r,
+    /proc/sys/net/** r,
+    /sys/class/net/** r,
+  }
+}

@@ -1,0 +1,97 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# ==============================================================================
+# AP Traffic Monitor — main service (hassio-addons / s6-overlay v3)
+# ==============================================================================
+set -euo pipefail
+
+AP_INTERFACE="$(bashio::config ap_interface)"
+DEBUG="false"
+if bashio::config.true "debug"; then
+  DEBUG="true"
+fi
+
+BRIDGE_CONFIG="/data/bridge.env"
+
+term_handler() {
+  bashio::log.info "Stopping AP Traffic Monitor..."
+  killall python3 2>/dev/null || true
+  exit 0
+}
+
+wait_for_interface() {
+  local iface="$1"
+  local tries=60
+  local i=0
+
+  while [ "$i" -lt "$tries" ]; do
+    if ip link show "$iface" 2>/dev/null | grep -q "state UP\|state UNKNOWN"; then
+      if ip -4 addr show dev "$iface" 2>/dev/null | grep -q "inet "; then
+        bashio::log.info "Interface ${iface} is up with an IPv4 address"
+        return 0
+      fi
+    fi
+    bashio::log.notice "Waiting for AP interface ${iface} (start Hassio Access Point first)..."
+    sleep 5
+    i=$((i + 1))
+  done
+
+  bashio::exit.nok "Interface ${iface} not ready. Start the Hassio Access Point add-on first."
+}
+
+check_conntrack() {
+  if [ -r /proc/net/nf_conntrack ]; then
+    bashio::log.info "Using /proc/net/nf_conntrack for traffic accounting"
+    return 0
+  fi
+  if command -v conntrack >/dev/null 2>&1; then
+    bashio::log.info "Using conntrack(8) for traffic accounting"
+    return 0
+  fi
+  bashio::exit.nok "Neither /proc/net/nf_conntrack nor conntrack-tools is available"
+}
+
+write_bridge_env() {
+  mkdir -p /data
+  {
+    echo "AP_INTERFACE=${AP_INTERFACE}"
+    echo "AP_SUBNET_CIDR=$(bashio::config ap_subnet_cidr)"
+    echo "AP_GATEWAY_IP=$(bashio::config ap_gateway_ip)"
+    echo "DHCP_LEASES_FILE=$(bashio::config dhcp_leases_file)"
+    echo "WEB_PORT=$(bashio::config web_port)"
+    echo "MAX_TRACKED_FLOWS=$(bashio::config max_tracked_flows)"
+    echo "POLL_INTERVAL_SEC=$(bashio::config poll_interval_sec)"
+    echo "FLOW_LOG_RETENTION_DAYS=$(bashio::config flow_log_retention_days)"
+    echo "FLOW_LOG_INTERVAL_SEC=$(bashio::config flow_log_interval_sec)"
+    if bashio::config.true "enable_sni_sensors"; then
+      echo "ENABLE_SNI_SENSORS=true"
+    else
+      echo "ENABLE_SNI_SENSORS=false"
+    fi
+    echo "MQTT_BROKER=$(bashio::config mqtt_broker)"
+    echo "MQTT_PORT=$(bashio::config mqtt_port)"
+    echo "MQTT_USERNAME=$(bashio::config mqtt_username)"
+    echo "MQTT_PASSWORD=$(bashio::config mqtt_password)"
+    echo "MQTT_TOPIC_PREFIX=$(bashio::config mqtt_topic_prefix)"
+    GATEWAY="$(bashio::config ap_gateway_ip)"
+    IGNORE_LIST="${GATEWAY}"
+    for ip in $(bashio::config "ignore_ips"); do
+      if [ -n "${ip}" ]; then
+        IGNORE_LIST="${IGNORE_LIST},${ip}"
+      fi
+    done
+    echo "IGNORE_IPS=${IGNORE_LIST}"
+    echo "DEBUG=${DEBUG}"
+    echo "SUPERVISOR_TOKEN=${SUPERVISOR_TOKEN:-}"
+  } >"${BRIDGE_CONFIG}"
+}
+
+trap 'term_handler' SIGTERM SIGINT
+
+bashio::log.info "AP Traffic Monitor starting (conntrack backend)"
+wait_for_interface "${AP_INTERFACE}"
+check_conntrack
+write_bridge_env
+
+bashio::log.info "Starting bridge and web UI on port $(bashio::config web_port)"
+exec python3 /bridge/main.py

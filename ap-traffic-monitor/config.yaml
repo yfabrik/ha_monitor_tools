@@ -1,0 +1,62 @@
+---
+name: AP Traffic Monitor
+version: "1.0.2"
+slug: ap-traffic-monitor
+description: WAN traffic monitoring for Wi-Fi AP clients (pairs with Hassio Access Point; DNS via Pi-hole)
+arch:
+  - aarch64
+  - amd64
+  - armv7
+  - armhf
+url: "https://github.com/local/ha-ap-traffic-monitor"
+startup: services
+boot: auto
+host_network: true
+apparmor: true
+init: false
+ingress: true
+ingress_port: 3000
+ingress_entry: /
+webui: "http://[HOST]:[PORT:3000]/"
+hassio_api: true
+hassio_role: default
+privileged:
+  - NET_ADMIN
+  - NET_RAW
+options:
+  ap_interface: wlan0
+  ap_subnet_cidr: "192.168.99.0/24"
+  ap_gateway_ip: "192.168.99.1"
+  dhcp_leases_file: "/var/lib/misc/dnsmasq.leases"
+  web_port: 3000
+  max_tracked_flows: 5000
+  poll_interval_sec: 30
+  flow_log_retention_days: 7
+  flow_log_interval_sec: 60
+  enable_sni_sensors: false
+  mqtt_broker: homeassistant.local
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+  mqtt_topic_prefix: ap_traffic
+  ignore_ips: []
+  debug: false
+schema:
+  ap_interface: str
+  ap_subnet_cidr: str
+  ap_gateway_ip: match(^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$)
+  dhcp_leases_file: str
+  web_port: port
+  max_tracked_flows: int(500,50000)
+  poll_interval_sec: int(10,300)
+  flow_log_retention_days: int(1,90)
+  flow_log_interval_sec: int(30,600)
+  enable_sni_sensors: bool
+  mqtt_broker: str
+  mqtt_port: port
+  mqtt_username: str?
+  mqtt_password: password?
+  mqtt_topic_prefix: str
+  ignore_ips:
+    - match(^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$)
+  debug: bool

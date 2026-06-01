@@ -1,0 +1,40 @@
+{
+  "configuration": {
+    "ap_interface": {
+      "name": "AP interface",
+      "description": "Wi-Fi interface used by Hassio Access Point (usually wlan0)."
+    },
+    "ap_subnet_cidr": {
+      "name": "AP subnet",
+      "description": "CIDR of the access point LAN (e.g. 192.168.99.0/24)."
+    },
+    "ap_gateway_ip": {
+      "name": "AP gateway IP",
+      "description": "Gateway IP on the AP segment (ignored in traffic stats)."
+    },
+    "dhcp_leases_file": {
+      "name": "DHCP leases file",
+      "description": "Path to dnsmasq leases from the Access Point add-on."
+    },
+    "mqtt_broker": {
+      "name": "MQTT broker",
+      "description": "Hostname of the Mosquitto broker (often homeassistant.local)."
+    },
+    "mqtt_topic_prefix": {
+      "name": "MQTT topic prefix",
+      "description": "Prefix for sensor state topics and discovery."
+    },
+    "web_port": {
+      "name": "Web UI port",
+      "description": "Port for the built-in traffic status page (ingress)."
+    },
+    "enable_sni_sensors": {
+      "name": "Enable SNI sensors",
+      "description": "Reserved; not available with conntrack backend (use Pi-hole for domains)."
+    },
+    "flow_log_retention_days": {
+      "name": "Flow log retention",
+      "description": "Days to keep WAN flow records in /data/flows.db."
+    }
+  }
+}
