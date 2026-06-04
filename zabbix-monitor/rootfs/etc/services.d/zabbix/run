@@ -1,0 +1,12 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+ZB_CONF="/data/zabbix/zabbix_agent2.conf"
+
+if bashio::config.true "debug"; then
+  bashio::log.info "Zabbix debug mode enabled"
+fi
+
+# Foreground mode is required for s6 supervision.
+exec zabbix_agent2 -f -c "${ZB_CONF}"

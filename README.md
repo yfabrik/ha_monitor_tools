@@ -1,7 +1,22 @@
-# AP Traffic Monitor — Home Assistant Add-on Repository
+# AP & Monitoring — Home Assistant Add-on Repository
 
-Monitor **WAN traffic** for devices on your **Hassio Access Point** Wi‑Fi. DNS / domain history stays on **Pi-hole**; this add-on reports bytes, throughput, active flows, and optional TLS SNI hosts.
+Five add-ons in one repo:
 
+| Add-on | Purpose |
+|--------|---------|
+| **AP Traffic Monitor** | WAN bytes / flows for Wi‑Fi AP clients (conntrack + MQTT) |
+| **Monitoring Stack** | Grafana + Prometheus + Blackbox + Conntrack exporter |
+| **Netdata Monitor** | Real-time host/network dashboards (Netdata) |
+| **Telegraf Monitor** | Metrics agent (Prometheus / InfluxDB / MQTT) |
+| **Zabbix Full Monitor** | Full Zabbix stack (web UI + server + DB + agent) |
+
+DNS / domain history stays on **Pi-hole**; AP Traffic Monitor covers bandwidth and flow logs.
+
+---
+
+## AP Traffic Monitor
+
+Monitor **WAN traffic** for devices on your **Hassio Access Point** Wi‑Fi.
 ## Requirements
 
 - Home Assistant OS (or Supervised) with the Add-on store
@@ -22,8 +37,8 @@ This add-on is built on the community Alpine base [`ghcr.io/hassio-addons/base/{
 1. Copy or clone this folder to your machine, or publish the repo to GitHub.
 2. In Home Assistant: **Settings → Add-ons → Add-on store → ⋮ → Repositories**
 3. Add the repository URL (or use a local Samba share path for development builds).
-4. Install **AP Traffic Monitor**.
-5. Start **Hassio Access Point** first, then start **AP Traffic Monitor**.
+4. Install any of: **AP Traffic Monitor**, **Monitoring Stack**, **Netdata Monitor**, **Telegraf Monitor**, **Zabbix Full Monitor**.
+5. Start **Hassio Access Point** first, then **AP Traffic Monitor**; other add-ons are optional.
 
 ### Local repository (Samba / dev)
 
@@ -91,7 +106,7 @@ Open the add-on **Open Web UI** for a simple live table (per-client WAN speeds a
 The add-on ships `apparmor.txt` with `apparmor: true`. If something fails after install:
 
 1. Check **Settings → System → Logs** for `apparmor="DENIED"`.
-2. Temporarily add `complain` to the `ntopng` or `bridge` subprofile lines in `apparmor.txt`, rebuild, reproduce, then add missing paths.
+2. Temporarily add `complain` to subprofile lines in `apparmor.txt`, rebuild, reproduce, then add missing paths.
 3. Do **not** disable AppArmor in production unless debugging.
 
 ## Troubleshooting
@@ -112,6 +127,71 @@ The add-on ships `apparmor.txt` with `apparmor: true`. If something fails after 
 - Do not expose ingress to the public internet.
 - Flow database and stats may contain remote IPs and SNI hostnames.
 
+## Monitoring Stack
+
+Grafana (**ingress port 3001**), Prometheus (`9090`), Blackbox Exporter (`9115`), and Conntrack exporter (`9095`) on `host_network`.
+
+- **Grafana**: Open Web UI → login with `grafana_admin_user` / `grafana_admin_password` (change default `admin`)
+- **Prometheus** datasource is pre-provisioned
+- **Blackbox** probes URLs/IPs from add-on options; enable **Probe AP Traffic Monitor** to watch `http://127.0.0.1:3000`
+
+See [monitoring-stack/README.md](monitoring-stack/README.md) for options and example PromQL.
+
+**RAM:** allow ~512 MB–1 GB extra beyond Home Assistant for this stack on a Pi.
+
+**Port note:** AP Traffic Monitor uses **3000**; Grafana uses **3001** so both can run together.
+
+---
+
+## Netdata Monitor
+
+Live system and network charts via **Netdata** on port **19999** (ingress).
+
+- No extra database setup — open **Open Web UI** after start
+- Optional **Netdata Cloud** claim (`enable_cloud_claim` + token/rooms)
+- On Pi, keep `retention_mb` at **256** or lower if memory is tight
+
+See [netdata-monitor/README.md](netdata-monitor/README.md).
+
+---
+
+## Telegraf Monitor
+
+**Telegraf** collects host metrics and HTTP probe stats, exposed on **`http://<host>:9273/metrics`** for Prometheus.
+
+- Enable **Scrape Telegraf** in **Monitoring Stack** (v1.0.1+) to auto-add the scrape job
+- Optional InfluxDB v2 or MQTT output
+- Default HTTP probe: AP Traffic Monitor on port 3000
+
+See [telegraf-monitor/README.md](telegraf-monitor/README.md).
+
+---
+
+## Zabbix Full Monitor
+
+Runs **Zabbix Web UI + Server + MariaDB + Agent 2** in one add-on.
+
+- Web UI on **8080** (ingress)
+- Zabbix server on **10051**
+- Agent passive checks on **10050**
+
+See [zabbix-monitor/README.md](zabbix-monitor/README.md).
+
+| Add-on | Port |
+|--------|------|
+| AP Traffic Monitor | 3000 |
+| Grafana | 3001 |
+| Prometheus | 9090 |
+| Blackbox | 9115 |
+| Conntrack exporter | 9095 |
+| Telegraf (metrics) | 9273 |
+| Zabbix Web UI | 8080 |
+| Zabbix Server | 10051 |
+| Zabbix Agent 2 | 10050 |
+| Netdata | 19999 |
+
+---
+
 ## License
 
-MIT (see add-on `LICENSE` if present).
+MIT (see [LICENSE](LICENSE)).

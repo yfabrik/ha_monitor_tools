@@ -1,0 +1,52 @@
+{
+  "configuration": {
+    "db_name": {
+      "name": "Database name",
+      "description": "MariaDB database for Zabbix server"
+    },
+    "db_user": {
+      "name": "Database user",
+      "description": "MariaDB user used by Zabbix server"
+    },
+    "db_password": {
+      "name": "Database password",
+      "description": "MariaDB password for the Zabbix DB user"
+    },
+    "db_root_password": {
+      "name": "MariaDB root password",
+      "description": "Root password for the embedded MariaDB instance"
+    },
+    "zabbix_server_port": {
+      "name": "Zabbix server port",
+      "description": "Zabbix server listen port for agents/proxies"
+    },
+    "listen_port": {
+      "name": "Listen port",
+      "description": "Zabbix Agent 2 passive check port"
+    },
+    "listen_ip": {
+      "name": "Agent listen IP",
+      "description": "Bind address for passive checks (use 0.0.0.0 for all interfaces)"
+    },
+    "server": {
+      "name": "Allowed servers",
+      "description": "Comma-separated Zabbix server/proxy IPs or CIDRs for passive checks"
+    },
+    "server_active": {
+      "name": "Active checks server",
+      "description": "Optional Zabbix server/proxy endpoint(s), e.g. 192.168.1.10:10051"
+    },
+    "hostname": {
+      "name": "Zabbix host name",
+      "description": "Must match the host name configured in Zabbix frontend"
+    },
+    "custom_userparameters": {
+      "name": "Custom user parameters",
+      "description": "Extra UserParameter= lines"
+    },
+    "custom_config": {
+      "name": "Custom Zabbix config",
+      "description": "Extra raw zabbix_agent2.conf directives"
+    }
+  }
+}

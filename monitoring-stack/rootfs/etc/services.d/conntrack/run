@@ -1,0 +1,19 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+if ! bashio::config.true "scrape_conntrack"; then
+  bashio::log.info "Conntrack exporter disabled (scrape_conntrack=false)"
+  exec tail -f /dev/null
+fi
+
+PORT="$(bashio::config conntrack_port)"
+INTERVAL="$(bashio::config conntrack_scrape_interval)"
+
+bashio::log.info "Starting conntrack_exporter on port ${PORT} (interval ${INTERVAL}s)"
+exec conntrack_exporter \
+  --web.listen-address="0.0.0.0:${PORT}" \
+  --web.telemetry-path=/metrics \
+  --collector.interval="${INTERVAL}" \
+  --log.level=info \
+  --log.format=logfmt

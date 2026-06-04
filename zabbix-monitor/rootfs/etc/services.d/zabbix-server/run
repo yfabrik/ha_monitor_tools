@@ -1,0 +1,77 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+DB_NAME="$(bashio::config db_name)"
+DB_USER="$(bashio::config db_user)"
+DB_PASSWORD="$(bashio::config db_password)"
+DB_ROOT_PASSWORD="$(bashio::config db_root_password)"
+SERVER_CONF="/data/zabbix/zabbix_server.conf"
+SOCKET="/run/mysqld/mysqld.sock"
+
+for _ in $(seq 1 60); do
+  if mariadb-admin --socket="${SOCKET}" ping >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+mariadb --socket="${SOCKET}" -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PASSWORD}';" >/dev/null 2>&1 || true
+mariadb --socket="${SOCKET}" -uroot -p"${DB_ROOT_PASSWORD}" -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"
+mariadb --socket="${SOCKET}" -uroot -p"${DB_ROOT_PASSWORD}" -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';"
+mariadb --socket="${SOCKET}" -uroot -p"${DB_ROOT_PASSWORD}" -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD}';"
+mariadb --socket="${SOCKET}" -uroot -p"${DB_ROOT_PASSWORD}" -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';"
+mariadb --socket="${SOCKET}" -uroot -p"${DB_ROOT_PASSWORD}" -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'127.0.0.1'; FLUSH PRIVILEGES;"
+
+USERS_TABLES="$(mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}' AND table_name='users';" || echo 0)"
+if [ "${USERS_TABLES}" = "0" ]; then
+  bashio::log.info "Importing initial Zabbix database schema"
+
+  IMPORTED="false"
+  for dir in \
+    /usr/share/zabbix/database/mysql \
+    /usr/share/doc/zabbix/database/mysql \
+    /usr/share/mysql; do
+    # Split schema format (schema + images + data), plain .sql or .sql.gz
+    if [ -f "${dir}/schema.sql" ] && [ -f "${dir}/images.sql" ] && [ -f "${dir}/data.sql" ]; then
+      mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" < "${dir}/schema.sql"
+      mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" < "${dir}/images.sql"
+      mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" < "${dir}/data.sql"
+      IMPORTED="true"
+      break
+    fi
+    if [ -f "${dir}/schema.sql.gz" ] && [ -f "${dir}/images.sql.gz" ] && [ -f "${dir}/data.sql.gz" ]; then
+      gzip -dc "${dir}/schema.sql.gz" | mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}"
+      gzip -dc "${dir}/images.sql.gz" | mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}"
+      gzip -dc "${dir}/data.sql.gz" | mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}"
+      IMPORTED="true"
+      break
+    fi
+
+    # Single-file schema format
+    if [ -f "${dir}/server.sql" ]; then
+      mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" < "${dir}/server.sql"
+      IMPORTED="true"
+      break
+    fi
+    if [ -f "${dir}/server.sql.gz" ]; then
+      gzip -dc "${dir}/server.sql.gz" | mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}"
+      IMPORTED="true"
+      break
+    fi
+  done
+
+  if [ "${IMPORTED}" != "true" ]; then
+    bashio::log.error "Zabbix schema files not found in image; cannot initialize database"
+    exit 1
+  fi
+fi
+
+USERS_TABLES="$(mariadb --socket="${SOCKET}" -u"${DB_USER}" -p"${DB_PASSWORD}" -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}' AND table_name='users';" || echo 0)"
+if [ "${USERS_TABLES}" = "0" ]; then
+  bashio::log.error "Zabbix schema import failed: users table still missing"
+  exit 1
+fi
+
+bashio::log.info "Starting Zabbix server on port $(bashio::config zabbix_server_port)"
+exec zabbix_server -f -c "${SERVER_CONF}"

@@ -1,0 +1,14 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+CONFIG="/data/grafana/grafana.ini"
+
+bashio::log.info "Starting Grafana (ingress port $(bashio::config grafana_port))"
+export GF_PATHS_CONFIG="${CONFIG}"
+export GF_PATHS_DATA="/data/grafana/data"
+export GF_PATHS_LOGS="/data/grafana/data/logs"
+export GF_PATHS_PLUGINS="/data/grafana/data/plugins"
+export GF_PATHS_PROVISIONING="/data/grafana/provisioning"
+
+exec grafana server --homepath /usr/share/grafana cfg:default.paths.config="${CONFIG}"

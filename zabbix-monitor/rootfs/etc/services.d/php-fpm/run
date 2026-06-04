@@ -1,0 +1,6 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+bashio::log.info "Starting PHP-FPM"
+exec php-fpm83 --fpm-config /data/zabbix/php-fpm-zabbix.conf

@@ -1,0 +1,36 @@
+{
+  "configuration": {
+    "grafana_admin_password": {
+      "name": "Grafana admin password",
+      "description": "Password for the Grafana admin user."
+    },
+    "blackbox_http_targets": {
+      "name": "HTTP probe targets",
+      "description": "URLs checked by Blackbox (module http_2xx)."
+    },
+    "blackbox_icmp_targets": {
+      "name": "ICMP probe targets",
+      "description": "IP addresses pinged by Blackbox (module icmp)."
+    },
+    "scrape_ap_traffic": {
+      "name": "Probe AP Traffic Monitor",
+      "description": "HTTP-probe the AP Traffic Monitor status URL."
+    },
+    "ap_traffic_monitor_url": {
+      "name": "AP Traffic Monitor URL",
+      "description": "Status page of the AP Traffic Monitor add-on (default port 3000)."
+    },
+    "scrape_conntrack": {
+      "name": "Scrape conntrack exporter",
+      "description": "Collect kernel conntrack flow metrics for Grafana (port 9095)."
+    },
+    "conntrack_port": {
+      "name": "Conntrack exporter port",
+      "description": "Listen port for conntrack_exporter metrics endpoint."
+    },
+    "conntrack_scrape_interval": {
+      "name": "Conntrack poll interval",
+      "description": "Seconds between reads of the conntrack table."
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "configuration": {
+    "netdata_port": {
+      "name": "Netdata port",
+      "description": "HTTP port for the Netdata dashboard (default 19999)."
+    },
+    "enable_cloud_claim": {
+      "name": "Claim to Netdata Cloud",
+      "description": "Register this node with Netdata Cloud on first start."
+    },
+    "claim_token": {
+      "name": "Claim token",
+      "description": "Token from Netdata Cloud when adding a node."
+    },
+    "retention_mb": {
+      "name": "Retention (MB)",
+      "description": "Database size limit; lower on Raspberry Pi if RAM is tight."
+    }
+  }
+}

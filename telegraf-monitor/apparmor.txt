@@ -1,0 +1,54 @@
+#include <tunables/global>
+
+profile telegraf-monitor flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  file,
+  signal (send) set=(kill,term,int,hup,cont),
+
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /run/{,**} rwk,
+  /dev/tty rw,
+
+  /usr/lib/bashio/** ix,
+  /tmp/** rwk,
+  /data/** rw,
+
+  /usr/bin/telegraf cx -> telegraf,
+
+  profile telegraf flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    signal (receive) peer=telegraf-monitor,
+
+    capability sys_ptrace,
+    capability net_admin,
+    capability net_raw,
+    capability dac_override,
+    capability dac_read_search,
+    capability setgid,
+    capability setuid,
+    capability kill,
+
+    network,
+
+    /data/** rw,
+    /etc/telegraf/** r,
+    /usr/bin/telegraf mr,
+    /usr/lib/** mr,
+    /lib/** mr,
+
+    /proc/** r,
+    /sys/** r,
+    /dev/** r,
+    /run/** r,
+  }
+}

@@ -1,0 +1,65 @@
+#include <tunables/global>
+
+profile netdata-monitor flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  file,
+  signal (send) set=(kill,term,int,hup,cont),
+
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /run/{,**} rwk,
+  /dev/tty rw,
+
+  /usr/lib/bashio/** ix,
+  /tmp/** rwk,
+  /data/** rw,
+
+  /usr/sbin/netdata cx -> netdata,
+  /usr/bin/netdata cx -> netdata,
+
+  profile netdata flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    signal (receive) peer=netdata-monitor,
+
+    capability sys_admin,
+    capability sys_ptrace,
+    capability net_admin,
+    capability net_raw,
+    capability dac_override,
+    capability dac_read_search,
+    capability setgid,
+    capability setuid,
+    capability kill,
+    capability ipc_lock,
+
+    network,
+    ptrace (read),
+
+    /data/** rw,
+    /etc/netdata/** r,
+    /usr/lib/netdata/** mr,
+    /usr/libexec/netdata/** mr,
+    /usr/share/netdata/** mr,
+    /usr/share/webapps/netdata/** mr,
+    /usr/sbin/netdata mr,
+    /usr/bin/netdata mr,
+    /usr/bin/netdata-claim.sh mr,
+    /lib/** mr,
+    /usr/lib/** mr,
+
+    /proc/** r,
+    /sys/** r,
+    /dev/** r,
+    /run/** r,
+    /var/run/** rw,
+  }
+}

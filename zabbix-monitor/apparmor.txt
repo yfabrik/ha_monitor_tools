@@ -1,0 +1,53 @@
+#include <tunables/global>
+
+profile zabbix-monitor flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  file,
+  signal (send) set=(kill,term,int,hup,cont),
+
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /usr/sbin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /run/{,**} rwk,
+  /dev/tty rw,
+
+  /usr/lib/bashio/** ix,
+  /tmp/** rwk,
+  /data/** rw,
+
+  capability net_admin,
+  capability net_raw,
+  capability dac_override,
+  capability dac_read_search,
+  capability setgid,
+  capability setuid,
+  capability kill,
+  capability chown,
+  capability setpcap,
+
+  network,
+
+  /data/** rwk,
+  /etc/zabbix/** r,
+  /usr/share/webapps/zabbix/** rw,
+  /etc/nginx/** r,
+  /etc/php83/** r,
+  /usr/sbin/** mr,
+  /usr/bin/** mr,
+  /usr/lib/** mr,
+  /lib/** mr,
+
+  /proc/** r,
+  /sys/** r,
+  /dev/** r,
+  /run/** rw,
+  /var/** rw,
+}

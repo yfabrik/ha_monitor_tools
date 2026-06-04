@@ -1,0 +1,12 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+TG_CONF="/data/telegraf/telegraf.conf"
+
+if bashio::config.true "debug"; then
+  export TELEGRAF_DEBUG=1
+fi
+
+# Telegraf runs in the foreground (required for s6)
+exec telegraf --config "${TG_CONF}"

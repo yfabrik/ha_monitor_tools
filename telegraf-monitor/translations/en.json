@@ -1,0 +1,32 @@
+{
+  "configuration": {
+    "prometheus_port": {
+      "name": "Prometheus metrics port",
+      "description": "Telegraf prometheus_client listen port (host network)"
+    },
+    "collection_interval": {
+      "name": "Collection interval",
+      "description": "How often Telegraf collects and flushes metrics (e.g. 10s, 30s)"
+    },
+    "enable_host_metrics": {
+      "name": "Host metrics",
+      "description": "CPU, memory, disk, network, and process counts from the HA host"
+    },
+    "enable_http_probes": {
+      "name": "HTTP probes",
+      "description": "Probe URLs for up/down and response time (e.g. AP Traffic Monitor)"
+    },
+    "enable_influxdb": {
+      "name": "Send to InfluxDB",
+      "description": "Also write metrics to InfluxDB v2 (requires token)"
+    },
+    "enable_mqtt_output": {
+      "name": "Publish to MQTT",
+      "description": "Publish JSON metrics to Mosquitto (separate from AP Traffic MQTT entities)"
+    },
+    "custom_config": {
+      "name": "Custom Telegraf config",
+      "description": "Extra TOML appended to the generated config (inputs/outputs/plugins)"
+    }
+  }
+}

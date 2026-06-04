@@ -1,0 +1,6 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+bashio::log.info "Starting Zabbix web UI (nginx on port 8080)"
+exec nginx -c /data/zabbix/nginx.conf -g 'daemon off;'
